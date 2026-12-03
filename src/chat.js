@@ -86,7 +86,9 @@ function textState(state, body, status) {
 
 function callAnthropic(env, messages, stream) {
   const body = {
-    model: env.ANTHROPIC_MODEL || "claude-sonnet-4-6",
+    model: env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
+    thinking: { type: "adaptive" },
+    output_config: { effort: "low" },
     max_tokens: parseInt(env.MAX_TOKENS || "1000", 10),
     stream: stream !== false,
     // Single cached system block: the frame + full KB. ~90% cheaper on a warm cache.
@@ -117,7 +119,7 @@ async function handleEval(env, messages) {
     return new Response("eval_provider_non2xx " + (res && res.status) + " " + String(t).slice(0, 500), { status: 502 });
   }
   const data = await res.json().catch(() => null);
-  const text = (data && data.content && data.content[0] && data.content[0].text) || "";
+  const text = ((data && data.content) || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   return new Response(text, {
     status: 200,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-fc-eval": "1" },
